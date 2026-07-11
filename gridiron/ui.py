@@ -10,8 +10,8 @@ _CSS = f"""
 <style>
     .stApp {{ background: {theme.PLANE}; }}
     section[data-testid="stSidebar"] {{ background: {theme.SURFACE}; }}
-    /* Tighten default block padding for a denser, dashboard feel */
-    .block-container {{ padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1200px; }}
+    /* Keep content clear of Streamlit's fixed top toolbar, but tighter than default */
+    .block-container {{ padding-top: 4.5rem; padding-bottom: 3rem; max-width: 1200px; }}
     /* Accent the little kicker line above page titles */
     .kicker {{ color: {theme.CATEGORICAL[0]}; font-weight: 600; letter-spacing: .12em;
               text-transform: uppercase; font-size: .72rem; margin-bottom: .1rem; }}
