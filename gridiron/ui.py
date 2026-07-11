@@ -22,8 +22,9 @@ _CSS = f"""
 
 
 def page_setup(title: str, subtitle: str, icon: str = "🏈") -> None:
-    st.set_page_config(page_title=f"{title} · Gridiron Viz", page_icon=icon,
-                       layout="wide", initial_sidebar_state="expanded")
+    # Page config is set once in app.py (the st.navigation entry point); pages
+    # only inject styling and render their header. `icon` is kept for call-site
+    # compatibility but the tab icon is now global.
     st.markdown(_CSS, unsafe_allow_html=True)
     st.markdown('<div class="kicker">Gridiron Viz</div>', unsafe_allow_html=True)
     st.title(title)

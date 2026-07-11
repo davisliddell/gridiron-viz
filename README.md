@@ -31,12 +31,13 @@ its data (a few seconds); afterwards it's instant.
 ## Project layout
 
 ```
-app.py                     # Landing page
-pages/                     # One Streamlit page per feature
-  1_Player_Cards.py
-  2_Efficiency_Scatter.py
-  3_Field_Heatmaps.py
-  4_Similarity.py
+app.py                     # Entry point + st.navigation (sets page config once)
+views/                     # One Streamlit page per feature
+  home.py
+  player_cards.py
+  efficiency_scatter.py
+  field_heatmaps.py
+  similarity.py
 gridiron/
   data.py                  # Cached nflverse loaders (polars -> pandas)
   metrics.py               # Per-position metric definitions + percentiles
