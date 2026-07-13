@@ -1,18 +1,21 @@
-# 🏈 Gridiron Viz
+# 🏈 Gridiron Viz — API
 
-[![Live demo](https://img.shields.io/badge/Live_demo-gridiron--viz.streamlit.app-FF4B4B?logo=streamlit&logoColor=white)](https://gridiron-viz.streamlit.app/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a78d6.svg)](LICENSE)
 
-Interactive visualizations comparing how NFL players actually play — built on
-free [nflverse](https://github.com/nflverse) play-by-play data (1999–present)
-via [`nflreadpy`](https://pypi.org/project/nflreadpy/).
+FastAPI backend for **Gridiron Viz** — interactive visualizations comparing how
+NFL players actually play, built on free [nflverse](https://github.com/nflverse)
+play-by-play data (1999–present) via
+[`nflreadpy`](https://pypi.org/project/nflreadpy/).
 
-**▶ Try it live: [gridiron-viz.streamlit.app](https://gridiron-viz.streamlit.app/)**
+This repo serves clean JSON; the front-end lives in
+**[gridiron-web](https://github.com/davisliddell/gridiron-web)** (Next.js +
+react-plotly.js).
 
 ![Player Cards — percentile radar comparing quarterbacks](docs/player_cards.png)
 
-A Streamlit + Plotly app with four comparison lenses:
+Four comparison lenses, all backed by this API:
 
 | Page | Question it answers |
 |------|---------------------|
@@ -39,40 +42,53 @@ python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run
-streamlit run app.py
+# Run the API
+uvicorn api.main:app --port 8000 --reload
 ```
 
-Then open http://localhost:8501. The first load of a season downloads and caches
-its data (a few seconds); afterwards it's instant.
+Interactive docs at http://localhost:8000/docs. The first request for a season
+downloads and caches its nflverse data (a few seconds); afterwards it's instant.
+
+Then start the front-end — see
+[gridiron-web](https://github.com/davisliddell/gridiron-web).
+
+## Endpoints
+
+| Endpoint | Returns |
+|----------|---------|
+| `GET /api/meta` | Season range + positions |
+| `GET /api/pool?season=&position=` | Qualified pool: derived metrics, percentile ranks, volume (powers Player Cards + Efficiency) |
+| `GET /api/similarity?season=&position=&player_id=` | Nearest comps + PCA style-map coordinates |
+| `GET /api/heatmap/players?season=&mode=rec\|rush` | Player pick-list with play volume |
+| `GET /api/heatmap?season=&mode=&metric=&player_ids=` | Aggregated depth/gap grids |
 
 ## Project layout
 
 ```
-app.py                     # Entry point + st.navigation (sets page config once)
-views/                     # One Streamlit page per feature
-  home.py
-  player_cards.py
-  efficiency_scatter.py
-  field_heatmaps.py
-  similarity.py
+api/
+  main.py                  # FastAPI app + CORS
+  routers.py               # Endpoints (thin HTTP over the core)
+  schemas.py               # Pydantic response models
 gridiron/
-  data.py                  # Cached nflverse loaders (polars -> pandas)
+  data.py                  # Cached nflverse loaders (polars -> pandas, cachetools)
   metrics.py               # Per-position metric definitions + percentiles
-  theme.py                 # Palette + Plotly template (dark-mode, CVD-checked)
-  ui.py                    # Shared Streamlit widgets & chrome
-.streamlit/config.toml     # Theme
+  pool.py                  # Qualified-pool payload builder
+  similarity.py            # z-score → nearest-neighbor comps + PCA
+  heatmaps.py              # Play-by-play depth/gap aggregation
+scripts/
+  parity_check.py          # Asserts the compute matches the original app
 ```
 
 ## Design notes
 
-- **Metrics are rates, not totals.** Players are compared per-dropback, per-target,
-  and per-carry so usage doesn't distort the picture. Definitions live in one place
-  (`gridiron/metrics.py`) and drive every page.
+- **Metrics are rates, not totals.** Players are compared per-dropback,
+  per-target, and per-carry so usage doesn't distort the picture. Definitions
+  live in one place (`gridiron/metrics.py`) and drive every endpoint.
 - **Qualified pools.** Each position has a games + volume floor so percentiles
   aren't polluted by tiny samples.
-- **One visual system.** All charts share a validated dark palette and Plotly
-  template (`gridiron/theme.py`).
+- **Live data, bounded memory.** Seasons are downloaded on demand and cached
+  in-process with `cachetools` (LRU-bounded so switching seasons doesn't grow
+  memory without limit).
 
 ## Glossary
 

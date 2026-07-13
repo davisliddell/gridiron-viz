@@ -1,14 +1,14 @@
 """Data access layer.
 
 Wraps nflreadpy (which returns polars) and hands the rest of the app tidy
-pandas DataFrames. Everything is cached with Streamlit's data cache so a season
-is downloaded and cleaned once per session.
+pandas DataFrames. Everything is cached in-process (cachetools) so a season is
+downloaded and cleaned once per process, with bounded memory.
 """
 from __future__ import annotations
 
 import nflreadpy as nfl
 import pandas as pd
-import streamlit as st
+from cachetools import LRUCache, cached
 
 # nflverse play-by-play / player stats begin in 1999.
 FIRST_SEASON = 1999
@@ -22,14 +22,14 @@ def seasons() -> list[int]:
     return list(range(LATEST_SEASON, FIRST_SEASON - 1, -1))
 
 
-@st.cache_data(show_spinner=False, max_entries=8)
+@cached(cache=LRUCache(maxsize=8))
 def player_season_stats(season: int, summary_level: str = "reg") -> pd.DataFrame:
     """Season-aggregated per-player stats (EPA, CPOE, target share, …)."""
     df = nfl.load_player_stats(season, summary_level=summary_level).to_pandas()
     return df
 
 
-@st.cache_data(show_spinner=False)
+@cached(cache=LRUCache(maxsize=1))
 def players_meta() -> pd.DataFrame:
     """Static player metadata (name, position, headshot, team, draft…)."""
     return nfl.load_players().to_pandas()
@@ -46,11 +46,11 @@ _PBP_COLS = [
 ]
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
+@cached(cache=LRUCache(maxsize=2))
 def pbp(season: int) -> pd.DataFrame:
     """Play-by-play for a season, trimmed to the columns the app uses.
 
-    ``max_entries=2`` bounds memory so switching seasons doesn't accumulate
+    ``maxsize=2`` bounds memory so switching seasons doesn't accumulate
     full-season frames indefinitely.
     """
     df = nfl.load_pbp(season).to_pandas()
